@@ -9,6 +9,17 @@ async function migrate() {
 }
 const step = (n) => { global.__step = n; };
 async function migrate0() {
+    // The original dump has foreign keys with mismatched column types. They block ALTERs and deletes, so drop them.
+    if (driver !== "sqlite") {
+        step("drop legacy bookings");
+        try { await query("DROP TABLE IF EXISTS bookings"); } catch (e) { console.error("drop bookings failed", e.message); }
+        step("list fks");
+        const fks = await query("SELECT TABLE_NAME AS t, CONSTRAINT_NAME AS c FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL");
+        for (const fk of fks) {
+            step("drop " + JSON.stringify(fk));
+            try { await query(`ALTER TABLE \`${fk.t || fk.TABLE_NAME}\` DROP FOREIGN KEY \`${fk.c || fk.CONSTRAINT_NAME}\``); } catch (e) { console.error("drop fk failed", e.message); }
+        }
+    }
     const t = [
         `CREATE TABLE IF NOT EXISTS users (id ${AI}, name VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL, password VARCHAR(255) NOT NULL, token VARCHAR(255) NOT NULL, image_url VARCHAR(255) NOT NULL DEFAULT '', role INT NOT NULL DEFAULT 0, status INT NOT NULL DEFAULT 0)`,
         `CREATE TABLE IF NOT EXISTS destinations (id ${AI}, code VARCHAR(255) NOT NULL, name VARCHAR(255) NOT NULL)`,
@@ -17,15 +28,11 @@ async function migrate0() {
         `CREATE TABLE IF NOT EXISTS requests (id ${AI}, code VARCHAR(255) NOT NULL, user_email VARCHAR(255) NOT NULL, appointment_code VARCHAR(255) NOT NULL, status INT NOT NULL)`,
         `CREATE TABLE IF NOT EXISTS search_history (id ${AI}, user_id INT NOT NULL, search VARCHAR(255) NOT NULL)`,
     ];
-    for (const s of t) { step(s.slice(0, 40)); await query(s); }
-    // The original dump has foreign keys with mismatched column types. They block ALTERs and deletes, so drop them.
-    if (driver !== "sqlite") {
-        step("list fks");
-        const fks = await query("SELECT TABLE_NAME AS t, CONSTRAINT_NAME AS c FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL");
-        for (const fk of fks) {
-            step("drop " + JSON.stringify(fk));
-            try { await query(`ALTER TABLE \`${fk.t || fk.TABLE_NAME}\` DROP FOREIGN KEY \`${fk.c || fk.CONSTRAINT_NAME}\``); } catch (e) { console.error("drop fk failed", e.message); }
-        }
+    for (const s of t) {
+        const name = s.match(/EXISTS (\w+)/)[1];
+        step("create " + name);
+        const have = driver === "sqlite" ? await query("SELECT name FROM sqlite_master WHERE type='table' AND name = ?", [name]) : await query("SHOW TABLES LIKE '" + name + "'");
+        if (!have.length) await query(s);
     }
     // Added by the redesign: seat number and creation time on a booking request.
     step("columns");
