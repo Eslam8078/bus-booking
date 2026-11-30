@@ -74,7 +74,7 @@ export default function App() {
                 <Route path="/admin/*" element={<RequireUser admin><Admin /></RequireUser>} />
                 <Route path="*" element={<div className="container page"><h2>Page not found</h2><Link to="/">Back to trips</Link></div>} />
             </Routes>
-            <div className="footer">Bus Booking · demo project</div>
+            <div className="footer">Bus Booking · demo project · trips, prices and buses shown are demo data</div>
             <Toast toast={toast} onDone={() => setToast(null)} />
         </Ctx.Provider>
     );

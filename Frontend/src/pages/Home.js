@@ -30,7 +30,7 @@ export default function Home() {
             <section className="hero">
                 <div className="container">
                     <h1>Where to next?</h1>
-                    <p>Pick a trip, choose your seat, and you're set.</p>
+                    <p>Pick a trip, choose your seat, and you're set. <span className="pill">Demo data</span></p>
                 </div>
             </section>
             <div className="container">
