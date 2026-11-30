@@ -14,6 +14,13 @@ async function migrate() {
         `CREATE TABLE IF NOT EXISTS search_history (id ${AI}, user_id INT NOT NULL, search VARCHAR(255) NOT NULL)`,
     ];
     for (const s of t) await query(s);
+    // The original dump has foreign keys with mismatched column types. They block ALTERs and deletes, so drop them.
+    if (driver !== "sqlite") {
+        const fks = await query("SELECT TABLE_NAME AS t, CONSTRAINT_NAME AS c FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL");
+        for (const fk of fks) {
+            try { await query(`ALTER TABLE \`${fk.t || fk.TABLE_NAME}\` DROP FOREIGN KEY \`${fk.c || fk.CONSTRAINT_NAME}\``); } catch (e) { console.error("drop fk failed", e.message); }
+        }
+    }
     // Added by the redesign: seat number and creation time on a booking request.
     const cols = await columns("requests");
     if (!cols.includes("seat")) await query("ALTER TABLE requests ADD COLUMN seat INT NULL");
