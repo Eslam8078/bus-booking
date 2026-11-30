@@ -27,6 +27,7 @@ app.use((err, req, res, next) => {
     const status = err.status || 500;
     if (status >= 500) console.error(err);
     const msg = status >= 500 ? "Something went wrong on our side" : err.message;
+    if (status >= 500 && process.env.DEBUG_ERRORS) return res.status(status).json({ error: msg, detail: `${err.code || ""} ${err.message}`.slice(0, 300) });
     res.status(status).json({ error: msg, errors: [{ msg }] });
 });
 
