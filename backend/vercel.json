@@ -1,0 +1,6 @@
+{
+  "buildCommand": "cp db/pool.js db/dbConnection.js && node db/import.js",
+  "outputDirectory": "public",
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
+  "functions": { "api/index.js": { "includeFiles": "{app.js,routes/**,controllers/**,models/**,middleware/**,db/**}" } }
+}
