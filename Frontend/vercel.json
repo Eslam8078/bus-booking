@@ -1,5 +1,5 @@
 {
-  "buildCommand": "sed -i 's#http://localhost:4001#https://bus-booking-api.vercel.app#g' $(grep -rl 'localhost:4001' src) && CI=false npm run build",
+  "buildCommand": "CI=false npm run build",
   "outputDirectory": "build",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

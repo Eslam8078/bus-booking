@@ -1,6 +1,6 @@
 {
-  "buildCommand": "sed -i 's#\"http://\" + req.hostname + \":4001/\"#\"https://\" + req.hostname + \"/\"#' controllers/authController.js controllers/userController.js && cp db/pool.js db/dbConnection.js && node db/import.js",
+  "buildCommand": "node db/import.js",
   "outputDirectory": "public",
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
-  "functions": { "api/index.js": { "includeFiles": "{app.js,routes/**,controllers/**,models/**,middleware/**,db/**}" } }
+  "functions": { "api/index.js": { "includeFiles": "{app.js,routes/**,lib/**,db/**}" } }
 }

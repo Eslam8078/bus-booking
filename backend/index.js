@@ -1,8 +1,4 @@
-const app = require('./app.js');
-
-const PORT = 4001;
-
-app.listen(PORT, "localhost", () => {
-    console.log(`Server is running on port ${PORT}`);
-})
-  
+const app = require("./app");
+const { migrate, ensureTrips } = require("./db/schema");
+const PORT = process.env.PORT || 4001;
+migrate().then(() => ensureTrips()).then(() => app.listen(PORT, () => console.log(`API on http://localhost:${PORT}`)));

@@ -1,10 +1,11 @@
-// Build-time helper: creates the schema and seed data in the free TiDB database (runs once, skips if already imported).
+// Build-time helper for Vercel: first deploy loads the original dump, every deploy runs the migrations and tops up demo trips.
 const mysql = require("mysql");
 const https = require("https");
 const get = (u) => new Promise((res, rej) => https.get(u, (r) => { let d = ""; r.on("data", (c) => d += c); r.on("end", () => res(d)); }).on("error", rej));
 const base = { host: process.env.DB_HOST, port: Number(process.env.DB_PORT), user: process.env.DB_USER, password: process.env.DB_PASSWORD, ssl: { minVersion: "TLSv1.2", rejectUnauthorized: true } };
 const q = (c, s) => new Promise((res, rej) => c.query(s, (e, r) => e ? rej(e) : res(r)));
-(async () => {
+
+async function firstImport() {
   const c = mysql.createConnection(base);
   await q(c, "CREATE DATABASE IF NOT EXISTS `" + process.env.DB_NAME + "`");
   await q(c, "USE `" + process.env.DB_NAME + "`");
@@ -28,4 +29,14 @@ const q = (c, s) => new Promise((res, rej) => c.query(s, (e, r) => e ? rej(e) : 
   for (const s of fixed) { try { await q(c, s); n++; } catch (e) { console.log("ERR", e.code, s.slice(0, 60)); } }
   console.log("executed", n, "of", fixed.length);
   c.end();
-})().catch((e) => { console.log("import failed", e.message); process.exit(0); });
+}
+
+(async () => {
+  if (!process.env.DB_HOST) { console.log("no DB configured, skipping"); return; }
+  await firstImport();
+  process.env.DB_SSL = "1";
+  const { migrate, ensureTrips } = require("./schema");
+  await migrate();
+  console.log("demo trips added:", await ensureTrips());
+  process.exit(0);
+})().catch((e) => { console.log("setup failed", e.message); process.exit(0); });

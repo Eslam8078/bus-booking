@@ -1,48 +1,26 @@
 const express = require("express");
-const app = express();
-// const session = require('express-session');
 const cors = require("cors");
-// const crypto = require("crypto");
+const { load } = require("./lib/auth");
 
+const app = express();
+app.disable("x-powered-by");
+app.use(cors());
+app.use(express.json({ limit: "100kb" }));
+app.use(express.static("public"));
+app.use(load);
 
+app.get("/health", (req, res) => res.json({ ok: true }));
+app.use("/auth", require("./routes/auth"));
+app.use("/trips", require("./routes/trips"));
+app.use("/bookings", require("./routes/bookings"));
+app.use("/", require("./routes/admin")); // /destinations /busses /users /stats
 
-//global middleware
-
-app.use(express.json());
-app.use(express.urlencoded({ extended: true })); 
-app.use(express.static('public'));
-app.use(cors()); // allow http requests from localhost
-
-// const secret = crypto.randomBytes(16).toString('hex');
-
-// app.use(session({
-//     secret: secret,
-//     resave: false,
-//     saveUninitialized: false
-// }))
-
-
-// require modules
-
-const user = require("./routes/User");
-const auth = require("./routes/Auth");
-const busses = require("./routes/Busses");
-const appointments = require("./routes/Appointments");
-const destinations = require("./routes/Destinations");
-const requests = require("./routes/Requests");
-
-
-
-// API routes (endpoints)
-
-app.use("/user",user)
-app.use("/auth", auth);
-app.use("/busses", busses);
-app.use("/appointments", appointments);
-app.use("/destinations", destinations);
-app.use("/requests", requests);
-
-
+app.use((req, res) => res.status(404).json({ error: "Not found", errors: [{ msg: "Not found" }] }));
+app.use((err, req, res, next) => {
+    const status = err.status || 500;
+    if (status >= 500) console.error(err);
+    const msg = status >= 500 ? "Something went wrong on our side" : err.message;
+    res.status(status).json({ error: msg, errors: [{ msg }] });
+});
 
 module.exports = app;
-
