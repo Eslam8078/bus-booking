@@ -1,12 +1,19 @@
 const express = require("express");
 const cors = require("cors");
 const { load } = require("./lib/auth");
+const { migrate } = require("./db/schema");
 
 const app = express();
 app.disable("x-powered-by");
 app.use(cors());
 app.use(express.json({ limit: "100kb" }));
 app.use(express.static("public"));
+// Make sure the schema is up to date once per cold start (safe to repeat).
+let ready;
+app.use((req, res, next) => {
+    if (!ready) ready = migrate().catch((e) => { ready = null; throw e; });
+    ready.then(() => next(), next);
+});
 app.use(load);
 
 app.get("/health", (req, res) => res.json({ ok: true }));
