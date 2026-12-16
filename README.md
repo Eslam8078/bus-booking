@@ -2,7 +2,7 @@
 
 Intercity bus booking app: search trips, pick seats on a seat map, track bookings, and an admin console.
 
-**Live demo:** https://bus-booking-eslam.vercel.app (API: https://bus-booking-api.vercel.app). Trips and prices shown are demo data.
+**Live demo:** https://bus-booking-eslam.vercel.app — the API behind it is https://bus-booking-api.vercel.app (health check: https://bus-booking-api.vercel.app/health). Trips and prices shown are demo data.
 
 - **Web:** React (`Frontend/`), responsive for phone and desktop
 - **API:** Express + MySQL/TiDB (`backend/`)
